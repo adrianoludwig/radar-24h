@@ -33,6 +33,10 @@ input,select{font:16px system-ui;color:inherit;background:var(--bg);border:1px s
 table{width:100%;border-collapse:collapse;font-size:14px}td{padding:5px 0;border-bottom:1px solid var(--line)}td+td{text-align:right;font-variant-numeric:tabular-nums}
 #lista .moeda{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-left:6px solid transparent;border-radius:6px;padding:10px 8px;font-size:14px;background:transparent}
 #lista .moeda>span:last-child{text-align:right}
+.tag{font-weight:800;font-size:13px;border-radius:8px;padding:8px 10px;min-width:170px;text-align:center!important;border:2px solid transparent}
+.tag.subida{background:#087a08;color:#fff}.tag.queda{background:#c22b2b;color:#fff}
+.tag.recuo,.tag.caindo{background:#ffc145;color:#231600}
+.tag.virada{border-color:#0ca30c}.tag.neutro{font-weight:400;color:var(--mut);border-color:var(--line)}
 .ctl{display:flex;gap:4px;align-items:center}.ctl button{padding:0;width:36px;height:40px}.ctl button:disabled{opacity:.3}
 .moeda .mut{white-space:nowrap}input[type=color]{width:40px;height:40px;padding:2px}
 #editar,#modo{font-size:14px;padding:8px 12px}

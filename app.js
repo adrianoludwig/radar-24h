@@ -155,6 +155,8 @@ let itens = {}, editando = false, cores = ler('cores', {}), modo = ler('modo', '
 let ordem = ler('ordem', []).filter(s => MOEDAS[s]);
 ordem = ordem.concat(Object.keys(MOEDAS).filter(s => !ordem.includes(s)));
 
+const ETIQUETAS = { subida: '▲ POSSÍVEL ALTA', queda: '▼ POSSÍVEL QUEDA', recuo: '⚠ ESTICADA: pode cair', caindo: '⚠ AINDA CAINDO', virada: '↗ TENTANDO VIRAR', neutro: '⏸ sem direção' };
+const etiqueta = a => a ? `<span class="tag ${a.chave}">${ETIQUETAS[a.chave]}</span>` : '<span class="tag neutro">—</span>';
 function pintarLista() {
   const peso = ['subida', 'virada', 'recuo', 'neutro', 'caindo', 'queda'];
   const p = s => itens[s]?.a ? peso.indexOf(itens[s].a.chave) : 9;
@@ -164,7 +166,7 @@ function pintarLista() {
     const nome = `<span><strong>${s}</strong><br><span class="mut">${v.preco ? usd(v.preco) : 'sem dados'}</span></span>`;
     return editando
       ? `<div class="moeda" ${estilo}>${nome}<span class="ctl"><input type="color" data-cor="${s}" value="${cor || '#888888'}" aria-label="Cor de ${s}"><button data-limpa="${s}" aria-label="Tirar cor de ${s}">✕</button><button data-mv="-1" data-s="${s}" ${i ? '' : 'disabled'} aria-label="Subir ${s}">↑</button><button data-mv="1" data-s="${s}" ${i < seq.length - 1 ? '' : 'disabled'} aria-label="Descer ${s}">↓</button><button data-topo="${s}" aria-label="Levar ${s} ao topo">⤒</button></span></div>`
-      : `<button class="moeda" data-abrir="${s}" ${estilo}>${nome}<span>${v.a ? v.a.titulo : '—'}</span></button>`;
+      : `<button class="moeda" data-abrir="${s}" ${estilo}>${nome}${etiqueta(v.a)}</button>`;
   }).join('');
   $('editar').textContent = editando ? '✓ Concluir' : '✎ Ordem e cores';
   $('modo').textContent = modo === 'analise' ? 'Ordenando por sinal' : 'Na minha ordem';
