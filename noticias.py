@@ -11,7 +11,7 @@ EN_CRI = 'coindesk.com reuters.com bloomberg.com cnbc.com theblock.co decrypt.co
 EXTRA = 'blockworks.co dlnews.com investing.com beincrypto.com criptofacil.com uol.com.br'
 CONFIAVEIS = tuple(' '.join([BR_ECO, EN_ECO, BR_CRI, EN_CRI, EXTRA]).split())
 CRI = ' (cripto OR crypto OR blockchain)'
-NAO_NOTICIA = re.compile(r'stock price|price today|latest news|converter|market cap|most traded|what price will|to usd|cotação hoje|como comprar|how to buy', re.I)
+NAO_NOTICIA = re.compile(r'stock price|price today|latest news|converter|market cap|most traded|what price will|to usd|cotação hoje|como comprar|how to buy|___|price on \w+ \d|prices$', re.I)
 # busca no Google Notícias e palavras que o título precisa ter
 MOEDAS = {
     'BTC': ('"Bitcoin"', r'bitcoin(?! cash)|\bBTC\b'), 'ETH': ('"Ethereum"', r'ethereum|\bether\b|\bETH\b'), 'SUI': ('("Sui Network" OR "SUI token" OR "SUI price" OR "Mysten Labs" OR "Sui blockchain")', r'\bSui\b|\bSUI\b'),
