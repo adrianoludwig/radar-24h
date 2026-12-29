@@ -20,6 +20,9 @@ MOEDAS = {
 }
 SIGLA = {'NEAR', 'SUI'}  # palavras comuns em outros sentidos: diferencia maiúsculas
 
+GRANDES = {'BTC', 'ETH', 'SOL', 'XRP'}  # têm notícia todo dia: 7 dias bastam; as outras usam 30
+dias = lambda k: 2 if k.startswith('macro') else 7 if k in GRANDES else 30
+
 def google(busca, sites, prazo, ingles):
     q = f"{busca} ({' OR '.join('site:' + s for s in sites.split())}) when:{prazo}"
     return 'https://news.google.com/rss/search?' + urllib.parse.urlencode({'q': q, **({'hl': 'en-US', 'gl': 'US', 'ceid': 'US:en'} if ingles else {'hl': 'pt-BR', 'gl': 'BR', 'ceid': 'BR:pt-419'})})
@@ -61,7 +64,7 @@ def main(anterior, destino):
                         ('https://www.federalreserve.gov/feeds/press_monetary.xml', 'Federal Reserve'), ('https://www.ecb.europa.eu/rss/press.html', 'Banco Central Europeu'),
                         ('https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258', 'CNBC')],
     }
-    for s, (busca, _) in MOEDAS.items(): fontes[s] = [google(busca, BR_CRI, '7d', False), google(busca, EN_CRI, '7d', True)]
+    for s, (busca, _) in MOEDAS.items(): fontes[s] = [google(busca, BR_CRI, f'{dias(s)}d', False), google(busca, EN_CRI, f'{dias(s)}d', True)]
     tarefas = [(k, *(f if isinstance(f, tuple) else (f, None))) for k, l in fontes.items() for f in l]
     with ThreadPoolExecutor(4) as p: lidos = list(p.map(lambda x: ler(x[1], x[2]), tarefas))
     saida, falhas = {}, 0
@@ -70,7 +73,7 @@ def main(anterior, destino):
         falhas += sum(l is None for l in listas)
         if any(l is None for l in listas): listas.append(antes.get('listas', {}).get(k, []))  # fonte fora do ar: mantém o que já tinha
         palavra = MOEDAS.get(k) and re.compile(MOEDAS[k][1], 0 if k in SIGLA else re.I)
-        saida[k] = juntar(listas, 2 if k.startswith('macro') else 7, palavra=palavra)
+        saida[k] = juntar(listas, dias(k), palavra=palavra)
     print({k: len(v) for k, v in saida.items()}, 'falhas:', falhas, 'de', len(tarefas))
     if falhas == len(tarefas): sys.exit('nenhuma fonte respondeu')
     json.dump({'t': int(time.time() * 1000), 'listas': saida}, open(destino, 'w', encoding='utf8'), ensure_ascii=False)

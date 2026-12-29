@@ -82,7 +82,7 @@ if (typeof document !== 'undefined') (() => {
   $('macroAbas').onclick = e => { const b = e.target.dataset.aba; if (b) { aba = b; gravar('macroAba', b); macro(); } };
   document.addEventListener('click', e => { const id = e.target.dataset?.mais; if (id) { abertas[id] = !abertas[id]; id === 'macro' ? macro() : noticiasMoeda(); } });
   function noticiasMoeda() {
-    pintarNoticias('notMoeda', moeda, `Nenhuma notícia sobre ${MOEDAS[moeda]} nos últimos 7 dias nos veículos acompanhados.`);
+    pintarNoticias('notMoeda', moeda, `Nenhuma notícia sobre ${MOEDAS[moeda]} recente nos veículos acompanhados.`);
   }
 
   // ---------- Ficha da moeda ----------
