@@ -11,14 +11,14 @@ EN_CRI = 'coindesk.com reuters.com bloomberg.com cnbc.com theblock.co decrypt.co
 EXTRA = 'blockworks.co dlnews.com investing.com beincrypto.com criptofacil.com uol.com.br'
 CONFIAVEIS = tuple(' '.join([BR_ECO, EN_ECO, BR_CRI, EN_CRI, EXTRA]).split())
 CRI = ' (cripto OR crypto OR blockchain)'
-NAO_NOTICIA = re.compile(r'stock price|price today|latest news|converter|market cap|most traded|what price will|to usd|cotação hoje', re.I)
+NAO_NOTICIA = re.compile(r'stock price|price today|latest news|converter|market cap|most traded|what price will|to usd|cotação hoje|como comprar|how to buy', re.I)
 # busca no Google Notícias e palavras que o título precisa ter
 MOEDAS = {
-    'BTC': ('"Bitcoin"', r'bitcoin(?! cash)|\bBTC\b'), 'ETH': ('"Ethereum"', r'ethereum|\bether\b|\bETH\b'), 'SUI': ('"Sui"' + CRI, r'\bSui\b|\bSUI\b'),
-    'LINK': ('"Chainlink"', r'chainlink'), 'PEPE': ('"Pepe"' + CRI, r'\bpepe\b'), 'ZEC': ('"Zcash"', r'zcash|\bZEC\b'), 'BNB': ('"BNB"', r'\bBNB\b'),
+    'BTC': ('"Bitcoin"', r'bitcoin(?! cash)|\bBTC\b'), 'ETH': ('"Ethereum"', r'ethereum|\bether\b|\bETH\b'), 'SUI': ('("Sui Network" OR "SUI token" OR "SUI price" OR "Mysten Labs" OR "Sui blockchain")', r'\bSui\b|\bSUI\b'),
+    'LINK': ('"Chainlink"', r'chainlink'), 'PEPE': ('"Pepe"' + CRI, r'\bpepe\b'), 'ZEC': ('"Zcash"', r'zcash|\bZEC\b'), 'BNB': ('("BNB Chain" OR "Binance Coin" OR "BNB price" OR "preço do BNB" OR "BNB" Binance)', r'binance coin|(?=.*\bBNB\b)(?=.*(binance|chain|cripto|crypto|token|preço|price|\betf\b|bitcoin|\bBTC\b|solana|yzi))'),
     'XRP': ('"XRP"', r'\bXRP\b|\bripple\b'), 'SOL': ('"Solana"', r'solana'), 'TRX': ('("TRON" OR "TRX")' + CRI, r'\btron\b|\bTRX\b'),
     'HYPE': ('"Hyperliquid"', r'hyperliquid'), 'DOGE': ('"Dogecoin"', r'dogecoin|\bDOGE\b'), 'ADA': ('"Cardano"', r'cardano'),
-    'XLM': ('("Stellar Lumens" OR "XLM")', r'\bXLM\b|\bstellar\b'), 'BCH': ('"Bitcoin Cash"', r'bitcoin cash|\bBCH\b'), 'LTC': ('"Litecoin"', r'litecoin|\bLTC\b'),
+    'XLM': ('("Stellar Lumens" OR "XLM" OR "Stellar blockchain" OR "Stellar network")', r'\bXLM\b|\bstellar\b'), 'BCH': ('"Bitcoin Cash"', r'bitcoin cash|\bBCH\b'), 'LTC': ('"Litecoin"', r'litecoin|\bLTC\b'),
     'NEAR': ('"NEAR Protocol"', r'near protocol|\bNEAR\b'), 'AVAX': ('("AVAX" OR "Avalanche")' + CRI, r'\bAVAX\b|avalanche'), 'UNI': ('"Uniswap"', r'uniswap'),
 }
 SIGLA = {'NEAR', 'SUI'}  # palavras comuns em outros sentidos: diferencia maiúsculas
