@@ -1,0 +1,30 @@
+name: Buscar notícias
+# Lê os RSS e guarda noticias.json na branch "noticias". A página lê esse arquivo.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['noticias.py', '.github/workflows/noticias.yml']
+permissions:
+  contents: write
+concurrency:
+  group: noticias
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git fetch origin noticias && git show FETCH_HEAD:noticias.json > /tmp/antigo.json || true
+          mkdir /tmp/saida && python3 noticias.py /tmp/antigo.json /tmp/saida/noticias.json
+      - run: |
+          cd /tmp/saida
+          git init -q -b noticias
+          git add noticias.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Notícias'
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY.git" noticias
+        env:
+          TOKEN: ${{ github.token }}
