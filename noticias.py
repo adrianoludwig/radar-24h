@@ -8,7 +8,10 @@ BR_ECO = 'valor.globo.com reuters.com infomoney.com.br cnnbrasil.com.br g1.globo
 EN_ECO = 'reuters.com bloomberg.com ft.com wsj.com cnbc.com apnews.com bbc.com imf.org'
 BR_CRI = 'infomoney.com.br valor.globo.com exame.com cnnbrasil.com.br br.cointelegraph.com portaldobitcoin.uol.com.br livecoins.com.br moneytimes.com.br'
 EN_CRI = 'coindesk.com reuters.com bloomberg.com cnbc.com theblock.co decrypt.co cointelegraph.com forbes.com'
+EXTRA = 'blockworks.co dlnews.com investing.com beincrypto.com criptofacil.com uol.com.br'
+CONFIAVEIS = tuple(' '.join([BR_ECO, EN_ECO, BR_CRI, EN_CRI, EXTRA]).split())
 CRI = ' (cripto OR crypto OR blockchain)'
+NAO_NOTICIA = re.compile(r'stock price|price today|latest news|converter|market cap|most traded|what price will|to usd|cotação hoje', re.I)
 # busca no Google Notícias e palavras que o título precisa ter
 MOEDAS = {
     'BTC': ('"Bitcoin"', r'bitcoin(?! cash)|\bBTC\b'), 'ETH': ('"Ethereum"', r'ethereum|\bether\b|\bETH\b'), 'SUI': ('"Sui"' + CRI, r'\bSui\b|\bSUI\b'),
@@ -24,7 +27,7 @@ GRANDES = {'BTC', 'ETH', 'SOL', 'XRP'}  # têm notícia todo dia: 7 dias bastam;
 dias = lambda k: 2 if k.startswith('macro') else 7 if k in GRANDES else 30
 
 def google(busca, sites, prazo, ingles):
-    q = f"{busca} ({' OR '.join('site:' + s for s in sites.split())}) when:{prazo}"
+    q = busca + (f" ({' OR '.join('site:' + s for s in sites.split())})" if sites else '') + f' when:{prazo}'
     return 'https://news.google.com/rss/search?' + urllib.parse.urlencode({'q': q, **({'hl': 'en-US', 'gl': 'US', 'ceid': 'US:en'} if ingles else {'hl': 'pt-BR', 'gl': 'BR', 'ceid': 'BR:pt-419'})})
 
 def ler(url, fonte=None):
@@ -40,7 +43,11 @@ def ler(url, fonte=None):
     itens = []
     for i in raiz.iter('item'):
         titulo, link, quando = [(i.findtext(c) or '').strip() for c in ('title', 'link', 'pubDate')]
+        origem = i.find('source')
         nome = fonte or (i.findtext('source') or '').strip()
+        site = urllib.parse.urlparse(origem.get('url', '') if origem is not None else '').hostname or ''
+        if not fonte and not any(site == c or site.endswith('.' + c) for c in CONFIAVEIS): continue
+        if NAO_NOTICIA.search(titulo): continue
         if not fonte and nome and titulo.endswith(' - ' + nome): titulo = titulo[:-len(nome) - 3]
         try: t = int(parsedate_to_datetime(quando).timestamp() * 1000)
         except Exception: continue
@@ -65,6 +72,8 @@ def main(anterior, destino):
                         ('https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258', 'CNBC')],
     }
     for s, (busca, _) in MOEDAS.items(): fontes[s] = [google(busca, BR_CRI, f'{dias(s)}d', False), google(busca, EN_CRI, f'{dias(s)}d', True)]
+    for s, (busca, _) in MOEDAS.items():  # moedas menores: busca aberta, filtrada depois por CONFIAVEIS
+        if s not in GRANDES: fontes[s] += [google(busca, '', '30d', False), google(busca, '', '30d', True)]
     tarefas = [(k, *(f if isinstance(f, tuple) else (f, None))) for k, l in fontes.items() for f in l]
     with ThreadPoolExecutor(4) as p: lidos = list(p.map(lambda x: ler(x[1], x[2]), tarefas))
     saida, falhas = {}, 0
