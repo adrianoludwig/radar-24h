@@ -139,19 +139,20 @@ function calcular() {
 async function atualizar() {
   const n = ++pedido, sym = moeda, iv = tempo;
   try {
-    const [bruto, k7, k30, btcB] = await Promise.all([velas(sym, iv, 1000), velas(sym, '1h', 168), velas(sym, '4h', 180), velas('BTC', iv, 1000)]);
+    const [bruto, k1h, k30, btcB] = await Promise.all([velas(sym, iv, 1000), velas(sym, '1h', 1000), velas(sym, '4h', 180), velas('BTC', iv, 1000)]);
     if (n !== pedido) return;
-    dados = { k: fechadas(bruto), k7, k30, btc: fechadas(btcB), preco: bruto[bruto.length - 1].c }; desenhar();
+    dados = { k: fechadas(bruto), k1h, k7: k1h.slice(-168), k30, btc: fechadas(btcB), preco: bruto[bruto.length - 1].c }; desenhar(); window.aoAtualizar?.();
   } catch (e) {
     if (n !== pedido) return;
     $('upd').textContent = `Sem atualização para ${MOEDAS[sym]}: não consegui buscar os preços (${e.message}).`;
-    $('status').style.background = 'var(--line)'; $('status').textContent = 'Sem sinal: dados desatualizados';
+    $('status').style.background = 'var(--line)'; $('status').textContent = 'Sem sinal: dados desatualizados'; window.aoAtualizar?.(e);
   }
 }
 
 const ler = (c, padrao) => { try { return JSON.parse(localStorage.getItem(c)) ?? padrao; } catch (e) { return padrao; } };
 const gravar = (c, v) => { try { localStorage.setItem(c, JSON.stringify(v)); } catch (e) {} };
-let itens = {}, editando = false, cores = ler('cores', {}), modo = ler('modo', 'minha');
+const VISIVEIS = 5;
+let itens = {}, editando = false, verTodas = false, cores = ler('cores', {}), modo = ler('modo', 'minha');
 let ordem = ler('ordem', []).filter(s => MOEDAS[s]);
 ordem = ordem.concat(Object.keys(MOEDAS).filter(s => !ordem.includes(s)));
 
@@ -161,7 +162,7 @@ function pintarLista() {
   const peso = ['subida', 'virada', 'recuo', 'neutro', 'caindo', 'queda'];
   const p = s => itens[s]?.a ? peso.indexOf(itens[s].a.chave) : 9;
   const seq = modo === 'analise' && !editando ? [...ordem].sort((a, b) => p(a) - p(b)) : ordem;
-  $('lista').innerHTML = seq.map((s, i) => {
+  $('lista').innerHTML = (verTodas || editando ? seq : seq.slice(0, VISIVEIS)).map((s, i) => {
     const v = itens[s] || {}, cor = cores[s], estilo = cor ? `style="background:${cor}33;border-left:6px solid ${cor}"` : '';
     const nome = `<span><strong>${s}</strong><br><span class="mut">${v.preco ? usd(v.preco) : 'sem dados'}</span></span>`;
     return editando
@@ -171,6 +172,8 @@ function pintarLista() {
   $('editar').textContent = editando ? '✓ Concluir' : '✎ Ordem e cores';
   $('modo').textContent = modo === 'analise' ? 'Ordenando por sinal' : 'Na minha ordem';
   $('modo').hidden = editando;
+  $('maisMoedas').hidden = editando;
+  $('maisMoedas').textContent = verTodas ? 'Mostrar menos' : `Mostrar mais ${seq.length - VISIVEIS} moedas`;
 }
 function mover(s, destino) {
   ordem.splice(ordem.indexOf(s), 1); ordem.splice(destino, 0, s); gravar('ordem', ordem); pintarLista();
@@ -187,6 +190,7 @@ $('lista').addEventListener('change', e => {
   const s = e.target.dataset.cor; if (!s) return;
   cores[s] = e.target.value; gravar('cores', cores); pintarLista();
 });
+$('maisMoedas').onclick = () => { verTodas = !verTodas; pintarLista(); };
 $('editar').onclick = () => { editando = !editando; pintarLista(); };
 $('modo').onclick = () => { modo = modo === 'analise' ? 'minha' : 'analise'; gravar('modo', modo); pintarLista(); };
 
@@ -207,7 +211,7 @@ function escolher(sym) {
   $('price').textContent = '—'; $('chg').textContent = ''; $('motivos').innerHTML = ''; $('hist').textContent = ''; $('status').textContent = 'Aguardando dados'; $('status').style.background = 'var(--line)';
   $('upd').textContent = `Carregando ${MOEDAS[sym]}…`; $('bt').textContent = `Toque em Testar para simular ${MOEDAS[sym]}.`;
   try { $('buy').value = localStorage.getItem('buyUSD' + sym) || ''; } catch (e) { $('buy').value = ''; }
-  calcular(); atualizar();
+  calcular(); window.aoEscolher?.(); atualizar();
 }
 
 async function rodarTeste() {
