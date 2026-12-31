@@ -32,7 +32,7 @@ function avaliar(k, atual, analise, p, lucro) {
   const grupo = media <= 0 ? 3 : !naFaixa ? 2 : caindo ? 1 : 0;
   return { compra, venda: precoVenda(compra, lucro, p.fee), falta: (teto / atual - 1) * 100, pct: h.pct, media, grupo, naFaixa, caindo };
 }
-const ordenar = l => l.sort((a, b) => a.grupo - b.grupo || b.media - a.media);
+const ordenar = l => l.sort((a, b) => a.grupo - b.grupo || (a.grupo === 2 ? b.falta - a.falta : b.media - a.media));
 if (typeof module !== 'undefined') module.exports = { precoBom, precoVenda, acerto, avaliar, ordenar };
 
 if (typeof document !== 'undefined') (() => {
@@ -53,9 +53,9 @@ if (typeof document !== 'undefined') (() => {
     const top = ordenar(l).slice(0, 5), boas = l.filter(r => r.grupo === 0).length;
     const sinal = r => r.grupo === 0 ? ['bom', '✓ Boa para comprar agora'] : r.grupo === 1 ? ['med', '⚠ Barata, mas ainda caindo'] : r.grupo === 2 ? ['med', `⏳ Espere cair ${pct(-r.falta).replace('+', '')}`] : ['ruim', '✕ Na média, deu prejuízo'];
     $('rankUpd').textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR')} · muda a cada minuto`;
-    $('ranking').innerHTML = (boas ? '' : `<p class="exp"><b>Nenhuma moeda está boa para comprar agora com lucro de ${lucro}%.</b> Estas são as mais próximas:</p>`)
+    $('ranking').innerHTML = (boas ? '' : `<p class="exp"><b>Nenhuma moeda está boa para comprar agora com lucro de ${lucro}%.</b> Estas são as mais perto do preço bom:</p>`)
       + top.map((r, i) => { const [cor, txt] = sinal(r); return `<button class="rk" data-rk="${r.s}" aria-pressed="${r.s === moeda}"><b>${i + 1}</b><span><strong>${r.s}</strong> <span style="color:var(--mut)">${MOEDAS[r.s] === r.s ? '' : MOEDAS[r.s]}</span><em class="${cor}">${txt}</em>Comprar até ${usd(r.compra)}<br>Vender em ${usd(r.venda)}<span class="mut">Chegou a ${lucro}% em ${Math.round(r.pct)}% dos casos · média ${pct(r.media)}</span></span></button>`; }).join('')
-      + '<p class="mut">Ordem: primeiro as que estão no preço bom e sem sinal de queda, depois as que mais renderam na média em até 7 dias, nos últimos 42 dias. O passado não garante lucro.</p>';
+      + '<p class="mut">Ordem: primeiro as que já estão no preço bom, depois as que faltam cair menos. As que deram prejuízo na média em até 7 dias, nos últimos 42 dias, ficam por último. O passado não garante lucro.</p>';
   }
   $('ranking').onclick = e => { const s = e.target.closest('[data-rk]')?.dataset.rk; if (s) { escolher(s); $('planoCard').scrollIntoView({ behavior: 'smooth' }); } };
   window.aoListar = ranking;
