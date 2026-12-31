@@ -1,5 +1,5 @@
 const API = 'https://data-api.binance.vision/api/v3/klines';
-const MOEDAS = { BTC: 'Bitcoin', ETH: 'Ethereum', SUI: 'Sui', LINK: 'Chainlink', PEPE: 'Pepe', ZEC: 'Zcash', BNB: 'BNB', XRP: 'XRP', SOL: 'Solana', TRX: 'TRON', HYPE: 'Hyperliquid', DOGE: 'Dogecoin', ADA: 'Cardano', XLM: 'Stellar', BCH: 'Bitcoin Cash', LTC: 'Litecoin', NEAR: 'NEAR', AVAX: 'Avalanche', UNI: 'Uniswap' };
+const MOEDAS = { BTC: 'Bitcoin', ETH: 'Ethereum', SUI: 'Sui', LINK: 'Chainlink', PEPE: 'Pepe', ZEC: 'Zcash', BNB: 'BNB', XRP: 'XRP', SOL: 'Solana', HYPE: 'Hyperliquid', UNI: 'Uniswap', ONDO: 'Ondo', FET: 'Artificial Superintelligence Alliance' };
 const TEMPOS = { '5m': { nome: '5 min', por24h: 288, adiante: 12, depois: '1 hora' }, '15m': { nome: '15 min', por24h: 96, adiante: 16, depois: '4 horas' }, '1h': { nome: '1 hora', por24h: 24, adiante: 12, depois: '12 horas' } };
 const $ = id => document.getElementById(id);
 let moeda = 'BTC', tempo = '15m', dados = null, pedido = 0;
@@ -13,6 +13,16 @@ async function velas(sym, intervalo, limit, fim) {
   const r = await fetch(`${API}?symbol=${sym}USDT&interval=${intervalo}&limit=${limit}${fim ? '&endTime=' + fim : ''}`, { cache: 'no-store' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return (await r.json()).map(a => ({ t: a[0], o: +a[1], h: +a[2], l: +a[3], c: +a[4], v: +a[5], fim: a[6], tb: +a[9] }));
+}
+// Guarda as velas e, nas próximas vezes, baixa só as 5 últimas.
+const guardadas = {}, DURACAO = { '5m': 3e5, '15m': 9e5, '1h': 36e5 };
+async function velasVivas(sym, iv, limit) {
+  const chave = sym + iv + limit, antes = guardadas[chave];
+  if (antes && Date.now() - antes[antes.length - 1].t < DURACAO[iv] * 4) {
+    const novas = await velas(sym, iv, 5), resto = antes.filter(c => c.t < novas[0].t);
+    if (antes[antes.length - 1].t >= novas[0].t) return guardadas[chave] = [...resto, ...novas].slice(-limit);
+  }
+  return guardadas[chave] = await velas(sym, iv, limit);
 }
 const fechadas = k => k.filter(c => c.fim < Date.now());
 function calc(k, iv) { k.por24h = TEMPOS[iv].por24h; return indicadores(k); }
@@ -139,7 +149,7 @@ function calcular() {
 async function atualizar() {
   const n = ++pedido, sym = moeda, iv = tempo;
   try {
-    const [bruto, k1h, k30, btcB] = await Promise.all([velas(sym, iv, 1000), velas(sym, '1h', 1000), velas(sym, '4h', 180), velas('BTC', iv, 1000)]);
+    const [bruto, k1h, k30, btcB] = await Promise.all([velas(sym, iv, 1000), velasVivas(sym, '1h', 1000), velas(sym, '4h', 180), velas('BTC', iv, 1000)]);
     if (n !== pedido) return;
     dados = { k: fechadas(bruto), k1h, k7: k1h.slice(-168), k30, btc: fechadas(btcB), preco: bruto[bruto.length - 1].c }; desenhar(); window.aoAtualizar?.();
   } catch (e) {
@@ -197,12 +207,13 @@ $('modo').onclick = () => { modo = modo === 'analise' ? 'minha' : 'analise'; gra
 async function listar() {
   const iv = tempo, novos = {};
   await Promise.all(Object.keys(MOEDAS).map(async s => {
-    try { const k = fechadas(await velas(s, iv, 400)), x = calc(k, iv); novos[s] = { a: analisar(x, k.length - 1), preco: x.c[k.length - 1] }; }
+    try { const [bruto, k1h] = await Promise.all([velasVivas(s, iv, 400), velasVivas(s, '1h', 1000)]), k = fechadas(bruto), x = calc(k, iv); novos[s] = { a: analisar(x, k.length - 1), preco: bruto[bruto.length - 1].c, k1h }; }
     catch (e) { novos[s] = {}; }
   }));
   if (iv !== tempo) return;
   itens = novos;
   $('listaUpd').textContent = `Candles de ${TEMPOS[iv].nome} · ${new Date().toLocaleTimeString('pt-BR')} · toque para ver os gráficos`;
+  window.aoListar?.();
   if (!editando) pintarLista(); // não redesenha enquanto a pessoa escolhe cor
 }
 
@@ -232,7 +243,7 @@ async function rodarTeste() {
 
 for (const [iv, v] of Object.entries(TEMPOS)) {
   const b = document.createElement('button'); b.textContent = v.nome; b.setAttribute('aria-pressed', iv === tempo);
-  b.onclick = () => { tempo = iv; [...$('tabs').children].forEach(y => y.setAttribute('aria-pressed', y === b)); $('listaUpd').textContent = 'Analisando…'; itens = {}; pintarLista(); escolher(moeda); listar(); };
+  b.onclick = () => { tempo = iv; [...$('tabs').children].forEach(y => y.setAttribute('aria-pressed', y === b)); $('listaUpd').textContent = 'Analisando…'; itens = {}; pintarLista(); window.aoListar?.(); escolher(moeda); listar(); };
   $('tabs').appendChild(b);
 }
 for (const id of ['zone', 'tgt', 'stop', 'fee', 'max', 'buy']) {
@@ -242,5 +253,5 @@ for (const id of ['zone', 'tgt', 'stop', 'fee', 'max', 'buy']) {
 }
 $('run').onclick = rodarTeste;
 pintarLista(); atualizar(); listar(); calcular();
-setInterval(atualizar, 30000); setInterval(listar, 120000);
+setInterval(atualizar, 30000); setInterval(listar, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { atualizar(); listar(); } });

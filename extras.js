@@ -22,7 +22,18 @@ function acerto(k, zona, lucro, taxa, horas) {
   }
   return { n, pct: n ? ok / n * 100 : null, resto: n > ok ? soma / (n - ok) : null };
 }
-if (typeof module !== 'undefined') module.exports = { precoBom, precoVenda, acerto };
+// Nota para o ranking: resultado médio em 7 dias de quem comprou no preço bom (ganhos no alvo e perdas de quem não chegou lá).
+function avaliar(k, atual, analise, p, lucro) {
+  const { teto } = precoBom(k, k.length - 1, p.zone), h = acerto(k, p.zone, lucro, p.fee, 168);
+  if (h.n < 20) return null;
+  const compra = Math.min(atual, teto), media = h.pct / 100 * lucro + (1 - h.pct / 100) * (h.resto || 0);
+  const naFaixa = atual <= teto, caindo = analise.chave === 'queda' || analise.chave === 'caindo';
+  // 0: comprar agora; 1: barata, mas caindo; 2: esperar o preço; 3: no passado recente deu prejuízo na média
+  const grupo = media <= 0 ? 3 : !naFaixa ? 2 : caindo ? 1 : 0;
+  return { compra, venda: precoVenda(compra, lucro, p.fee), falta: (teto / atual - 1) * 100, pct: h.pct, media, grupo, naFaixa, caindo };
+}
+const ordenar = l => l.sort((a, b) => a.grupo - b.grupo || b.media - a.media);
+if (typeof module !== 'undefined') module.exports = { precoBom, precoVenda, acerto, avaliar, ordenar };
 
 if (typeof document !== 'undefined') (() => {
   const seguro = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -32,7 +43,22 @@ if (typeof document !== 'undefined') (() => {
   $('planoMoeda').innerHTML = Object.entries(MOEDAS).map(([s, nome]) => `<option value="${s}">${nome === s ? s : `${nome} (${s})`}</option>`).join('');
   $('planoMoeda').onchange = e => escolher(e.target.value);
   $('lucros').innerHTML = Array.from({ length: 10 }, (_, i) => `<button data-l="${i + 1}">${i + 1}%</button>`).join('');
-  $('lucros').onclick = e => { const l = +e.target.dataset.l; if (l) { lucro = l; gravar('lucro', l); plano(); } };
+  $('lucros').onclick = e => { const l = +e.target.dataset.l; if (l) { lucro = l; gravar('lucro', l); plano(); ranking(); } };
+
+  // ---------- Ranking ----------
+  function ranking() {
+    const p = regra(), l = [];
+    for (const s of Object.keys(MOEDAS)) { const v = itens[s]; if (v?.a && v.k1h) { const r = avaliar(v.k1h, v.preco, v.a, p, lucro); if (r) l.push({ s, ...r }); } }
+    if (!l.length) { $('rankUpd').textContent = ''; $('ranking').innerHTML = `<p class="mut">${Object.keys(itens).length ? 'Não consegui buscar os preços agora. Tento de novo em 1 minuto.' : 'Comparando as moedas…'}</p>`; return; }
+    const top = ordenar(l).slice(0, 5), boas = l.filter(r => r.grupo === 0).length;
+    const sinal = r => r.grupo === 0 ? ['bom', '✓ Boa para comprar agora'] : r.grupo === 1 ? ['med', '⚠ Barata, mas ainda caindo'] : r.grupo === 2 ? ['med', `⏳ Espere cair ${pct(-r.falta).replace('+', '')}`] : ['ruim', '✕ Na média, deu prejuízo'];
+    $('rankUpd').textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR')} · muda a cada minuto`;
+    $('ranking').innerHTML = (boas ? '' : `<p class="exp"><b>Nenhuma moeda está boa para comprar agora com lucro de ${lucro}%.</b> Estas são as mais próximas:</p>`)
+      + top.map((r, i) => { const [cor, txt] = sinal(r); return `<button class="rk" data-rk="${r.s}" aria-pressed="${r.s === moeda}"><b>${i + 1}</b><span><strong>${r.s}</strong> <span style="color:var(--mut)">${MOEDAS[r.s] === r.s ? '' : MOEDAS[r.s]}</span><em class="${cor}">${txt}</em>Comprar até ${usd(r.compra)}<br>Vender em ${usd(r.venda)}<span class="mut">Chegou a ${lucro}% em ${Math.round(r.pct)}% dos casos · média ${pct(r.media)}</span></span></button>`; }).join('')
+      + '<p class="mut">Ordem: primeiro as que estão no preço bom e sem sinal de queda, depois as que mais renderam na média em até 7 dias, nos últimos 42 dias. O passado não garante lucro.</p>';
+  }
+  $('ranking').onclick = e => { const s = e.target.closest('[data-rk]')?.dataset.rk; if (s) { escolher(s); $('planoCard').scrollIntoView({ behavior: 'smooth' }); } };
+  window.aoListar = ranking;
 
   function plano(erro) {
     $('planoMoeda').value = moeda;
@@ -96,16 +122,10 @@ if (typeof document !== 'undefined') (() => {
     BNB: ['binancecoin', 'Moeda ligada à corretora Binance e à rede BNB Chain. Dá desconto em taxas.'],
     XRP: ['ripple', 'Usada em transferências internacionais rápidas. É ligada à empresa Ripple.'],
     SOL: ['solana', 'Rede conhecida por transações rápidas e baratas, muito usada para aplicativos e memecoins.'],
-    TRX: ['tron', 'Rede muito usada para enviar dólar digital (USDT) com taxa baixa.'],
     HYPE: ['hyperliquid', 'Moeda da Hyperliquid, corretora descentralizada de contratos futuros.'],
-    DOGE: ['dogecoin', 'A primeira memecoin, de 2013. Não tem limite de unidades e reage muito a redes sociais.'],
-    ADA: ['cardano', 'Rede de contratos desenvolvida com base em pesquisa acadêmica.'],
-    XLM: ['stellar', 'Rede feita para pagamentos e remessas entre países com custo baixo.'],
-    BCH: ['bitcoin-cash', 'Criada em 2017 a partir do Bitcoin, com blocos maiores para pagamentos do dia a dia.'],
-    LTC: ['litecoin', 'Uma das mais antigas, de 2011. Parecida com o Bitcoin, com transações mais rápidas.'],
-    NEAR: ['near', 'Rede para aplicativos, com foco em facilidade de uso e inteligência artificial.'],
-    AVAX: ['avalanche-2', 'Rede que permite a empresas e projetos criarem suas próprias redes.'],
-    UNI: ['uniswap', 'Moeda da Uniswap, uma das maiores corretoras descentralizadas. Dá voto nas decisões do projeto.']
+    UNI: ['uniswap', 'Moeda da Uniswap, uma das maiores corretoras descentralizadas. Dá voto nas decisões do projeto.'],
+    ONDO: ['ondo-finance', 'Ligada à Ondo Finance, que leva investimentos tradicionais, como títulos do governo dos EUA, para as redes de cripto.'],
+    FET: ['fetch-ai', 'Moeda da aliança de projetos de inteligência artificial que nasceu da Fetch.ai. Na corretora aparece como FET.']
   };
   let mercado = null, mercadoT = 0, mercadoTentou = 0;
   const grande = v => 'US$ ' + v.toLocaleString('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
@@ -137,7 +157,7 @@ if (typeof document !== 'undefined') (() => {
   // ---------- Junto com os preços ----------
   const tudo = () => { buscarJornal(); macro(); noticiasMoeda(); buscarMercado(); };
   window.aoAtualizar = erro => { plano(erro); tudo(); };
-  window.aoEscolher = () => { abertas.notMoeda = false; $('notMoeda').innerHTML = '<p class="mut">Buscando…</p>'; $('notMoedaUpd').textContent = ''; plano(); pintarFicha(); noticiasMoeda(); };
-  for (const id of ['zone', 'fee']) $(id).addEventListener('input', () => plano());
+  window.aoEscolher = () => { abertas.notMoeda = false; $('notMoeda').innerHTML = '<p class="mut">Buscando…</p>'; $('notMoedaUpd').textContent = ''; plano(); ranking(); pintarFicha(); noticiasMoeda(); };
+  for (const id of ['zone', 'fee']) $(id).addEventListener('input', () => { plano(); ranking(); });
   aoEscolher(); tudo();
 })();

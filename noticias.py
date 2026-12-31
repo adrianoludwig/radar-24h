@@ -16,12 +16,12 @@ NAO_NOTICIA = re.compile(r'stock price|price today|latest news|converter|market 
 MOEDAS = {
     'BTC': ('"Bitcoin"', r'bitcoin(?! cash)|\bBTC\b'), 'ETH': ('"Ethereum"', r'ethereum|\bether\b|\bETH\b'), 'SUI': ('("Sui Network" OR "SUI token" OR "SUI price" OR "Mysten Labs" OR "Sui blockchain")', r'\bSui\b|\bSUI\b'),
     'LINK': ('"Chainlink"', r'chainlink'), 'PEPE': ('"Pepe"' + CRI, r'\bpepe\b'), 'ZEC': ('"Zcash"', r'zcash|\bZEC\b'), 'BNB': ('("BNB Chain" OR "Binance Coin" OR "BNB price" OR "preço do BNB" OR "BNB" Binance)', r'binance coin|(?=.*\bBNB\b)(?=.*(binance|chain|cripto|crypto|token|preço|price|\betf\b|bitcoin|\bBTC\b|solana|yzi))'),
-    'XRP': ('"XRP"', r'\bXRP\b|\bripple\b'), 'SOL': ('"Solana"', r'solana'), 'TRX': ('("TRON" OR "TRX")' + CRI, r'\btron\b|\bTRX\b'),
-    'HYPE': ('"Hyperliquid"', r'hyperliquid'), 'DOGE': ('"Dogecoin"', r'dogecoin|\bDOGE\b'), 'ADA': ('"Cardano"', r'cardano'),
-    'XLM': ('("Stellar Lumens" OR "XLM" OR "Stellar blockchain" OR "Stellar network")', r'\bXLM\b|\bstellar\b'), 'BCH': ('"Bitcoin Cash"', r'bitcoin cash|\bBCH\b'), 'LTC': ('"Litecoin"', r'litecoin|\bLTC\b'),
-    'NEAR': ('"NEAR Protocol"', r'near protocol|\bNEAR\b'), 'AVAX': ('("AVAX" OR "Avalanche")' + CRI, r'\bAVAX\b|avalanche'), 'UNI': ('"Uniswap"', r'uniswap'),
+    'XRP': ('"XRP"', r'\bXRP\b|\bripple\b'), 'SOL': ('"Solana"', r'solana'),
+    'HYPE': ('"Hyperliquid"', r'hyperliquid'),
+    'UNI': ('"Uniswap"', r'uniswap'), 'ONDO': ('("Ondo Finance" OR "ONDO token" OR "ONDO price" OR "Ondo Global Markets")', r'\bondo\b'),
+    'FET': ('("Fetch.ai" OR "Artificial Superintelligence Alliance" OR "FET token" OR "FET price")', r'[Ff]etch\.?[Aa][Ii]|[Ss]uperintelligence [Aa]lliance|\bFET\b'),
 }
-SIGLA = {'NEAR', 'SUI'}  # palavras comuns em outros sentidos: diferencia maiúsculas
+SIGLA = {'FET', 'SUI'}  # palavras comuns em outros sentidos: diferencia maiúsculas
 
 GRANDES = {'BTC', 'ETH', 'SOL', 'XRP'}  # têm notícia todo dia: 7 dias bastam; as outras usam 30
 dias = lambda k: 2 if k.startswith('macro') else 7 if k in GRANDES else 30

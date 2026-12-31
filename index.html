@@ -48,15 +48,20 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:5px 0;border
 .chips{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0}.chips button{padding:9px 0;min-height:42px}.chips button[aria-pressed=true],.abas button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .abas{display:flex;gap:8px;margin:8px 0}.abas button{flex:1;padding:8px;font-size:14px}#planoMoeda{width:auto;max-width:65%}
 .not{display:block;color:inherit;text-decoration:none;font-size:15px;line-height:1.35;padding:10px 0;border-bottom:1px solid var(--line)}.not:hover{text-decoration:underline}.not .mut{display:block;margin-top:3px}
+.rk{display:flex;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:12px 0;font-size:14px}.rk[aria-pressed=true]{background:var(--line);border-radius:10px;padding:12px 8px}.rk>b{font-size:20px;width:22px}.rk>span{flex:1;min-width:0}.rk strong{font-size:16px}.rk .mut{display:block}.rk em{font-style:normal;font-weight:700;display:block;margin:2px 0}.rk .bom{color:#3ddc3d}.rk .med{color:#ffc145}.rk .ruim{color:#ff8a8a}
 </style>
 </head>
 <body>
 <main>
 <h1>Radar Cripto</h1>
-<section class="card"><h2>Comprar e vender</h2>
-  <label>Moeda<select id="planoMoeda"></select></label>
+<section class="card"><h2>5 melhores para comprar agora</h2>
   <div style="font-size:14px">Quanto quero lucrar</div>
   <div class="chips" id="lucros"></div>
+  <div class="mut" id="rankUpd"></div>
+  <div id="ranking"><p class="mut">Comparando as moedas…</p></div>
+</section>
+<section class="card" id="planoCard"><h2>Comprar e vender</h2>
+  <label>Moeda<select id="planoMoeda"></select></label>
   <div id="plano"></div>
 </section>
 <section class="card"><h2>Todas as moedas</h2><div class="mut" id="listaUpd">Analisando…</div><div style="display:flex;gap:8px;margin:8px 0"><button id="editar">✎ Ordem e cores</button><button id="modo">Na minha ordem</button></div><div id="lista"></div><button class="mais" id="maisMoedas"></button></section>
@@ -92,7 +97,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:5px 0;border
 <p class="mut">Preços da Binance em dólar (pares com USDT). O app não compra nem vende e não pede senha. O sinal indica que a regra foi atendida, não que haverá lucro. Notícias: Google Notícias, só de veículos selecionados. Dados de mercado: CoinGecko.</p>
 </main>
 <script src="regra.js?v=3"></script>
-<script src="app.js?v=3"></script>
-<script src="extras.js?v=4"></script>
+<script src="app.js?v=5"></script>
+<script src="extras.js?v=5"></script>
 </body>
 </html>
